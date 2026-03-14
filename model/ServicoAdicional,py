@@ -1,0 +1,25 @@
+from model.veiculo import Veiculo, Categoria
+
+
+class ServicoAdicionalDecorator(Veiculo):
+    def __init__(self, veiculo_decorado: Veiculo):
+        super().__init__(
+            veiculo_decorado.placa, 
+            veiculo_decorado.taxa_diaria, 
+            veiculo_decorado.categoria
+        )
+        self.veiculo_decorado = veiculo_decorado
+
+    @property
+    def valor_seguro((self)):
+        return self.veiculo_decorado.valor_seguro
+
+class ComGPS(ServicoAdicionalDecorator):
+    @property
+    def taxa_diaria(self):
+        return self.veiculo_decorado.taxa_diaria + 20.0
+
+class ComCadeirinha(ServicoAdicionalDecorator):
+    @property
+    def taxa_diaria(self):
+        return self.veiculo_decorado.taxa_diaria + 15.0
