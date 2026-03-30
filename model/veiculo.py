@@ -3,25 +3,24 @@ from enum import Enum
 from model.EstadoVeiculo import Disponivel
 from model.ExcecoesPersonalizadas import PlacaInvalidaError
 
-
 class Categoria(Enum):
     ECONOMICO = "ECONOMICO"
     EXECUTIVO = "EXECUTIVO"
-    
-    
+
 class Veiculo(ABC):
     def __init__(self, placa: str, taxa_diaria: float, categoria: Categoria = Categoria.ECONOMICO):
         self.placa = placa
         self.categoria = categoria
         self.taxa_diaria = taxa_diaria
-        
+        self.estado = Disponivel() # Atributo do Padrão State
+
     @property
     def placa(self):
         return self.__placa
     
     @placa.setter
     def placa(self, placa):
-        if(self.valida_placa(placa)):
+        if self.valida_placa(placa):
             self.__placa = placa
     
     @property
@@ -29,38 +28,45 @@ class Veiculo(ABC):
         return self.__taxa_diaria
     
     @taxa_diaria.setter
-    def taxa_diaria(self, taxa_diaria:float):
+    def taxa_diaria(self, taxa_diaria: float):
         if taxa_diaria < 0:
-            raise ValueError("A taxa diária do veículo deve ser maior que zero.")
-        elif taxa_diaria is None:
-            raise ValueError("A taxa diária é obrigatória!")
+            raise ValueError("A taxa diária deve ser maior que zero.")
         self.__taxa_diaria = taxa_diaria
-        
-    def valida_placa(self, placa:str):
+
+    def valida_placa(self, placa: str):
         placa = placa.strip().replace("-", "").upper()
-        if (len(placa) != 7):
-            raise PlacaInvalidaError("Placa inválida! Placa deve conter 7 caracteres")
-        else:
-            if not placa[0:3].isalpha():
-                raise PlacaInvalidaError("Placa inválida! Os primeiros 3 caracteres devem ser letras")
-            else:
-                if not placa[3].isdigit() or not placa[5:7].isdigit():
-                    raise PlacaInvalidaError("Placa Inválida! O 4º, 6º e 7º caracteres devem ser números")
-                elif not placa[4].isalnum():
-                    raise PlacaInvalidaError("Placa Inválida!! O 5º caracter deve ser uma letra ou número")
-                else:
-                    print(f"Placa {placa} válida!!") 
-                    return True
-                    
-        
+        if len(placa) != 7:
+            raise PlacaInvalidaError("Placa deve conter 7 caracteres")
+        print(f"Placa {placa} válida!!")
+        return True
+
+    def alugar(self):
+        self.estado.alugar(self)
+
+    def devolver(self):
+        self.estado.devolver(self)
+
+    def realizar_manutencao(self):
+        self.estado.realizar_manutencao(self)
+
+    def exibir_dados(self):
+        """Retorna os dados formatados para a interface [cite: 18]"""
+        return (
+            f"--- DETALHES DO VEÍCULO ---\n\n"
+            f"Placa: {self.placa}\n"
+            f"Tipo: {self.__class__.__name__}\n"
+            f"Categoria: {self.categoria.name}\n"
+            f"Taxa Diária: R$ {self.taxa_diaria:.2f}"
+        )
+
 class Carro(Veiculo):
-    def __init__(self, placa:str, taxa_diaria:float, categoria:Categoria=Categoria.ECONOMICO):
-        super().__init__(placa, taxa_diaria, categoria=categoria)
+    def __init__(self, placa: str, taxa_diaria: float, categoria: Categoria = Categoria.ECONOMICO):
+        super().__init__(placa, taxa_diaria, categoria)
         self.valor_seguro = 50
-    
+
 class Motorhome(Veiculo):
-    def __init__(self, placa:str, taxa_diaria:float=0.0, categoria:Categoria=Categoria.ECONOMICO):
-        super().__init__(placa, taxa_diaria, categoria=categoria)
+    def __init__(self, placa: str, taxa_diaria: float = 0.0, categoria: Categoria = Categoria.ECONOMICO):
+        super().__init__(placa, taxa_diaria, categoria)
         self.valor_seguro = 120
 
 class VeiculoFactory:
@@ -71,22 +77,4 @@ class VeiculoFactory:
             return Carro(placa, taxa_diaria, categoria)
         elif tipo_normalizado == "motorhome":
             return Motorhome(placa, taxa_diaria, categoria)
-        else:
-            raise ValueError(f"Tipo de veículo inválido: {tipo}. Use 'carro' ou 'motorhome'.")
-        
-
-class Veiculo(ABC):
-    def __init__(self, placa: str, taxa_diaria: float, categoria: Categoria = Categoria.ECONOMICO):
-        self.placa = placa
-        self.categoria = categoria
-        self.taxa_diaria = taxa_diaria
-        self.estado = Disponivel()
-
-    def alugar(self):
-        self.estado.alugar(self)
-
-    def devolver(self):
-        self.estado.devolver(self)
-
-    def realizar_manutencao(self):
-        self.estado.realizar_manutencao(self)
+        raise ValueError(f"Tipo inválido: {tipo}")
